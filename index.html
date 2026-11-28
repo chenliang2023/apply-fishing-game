@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎣 投递钓鱼达人 · 求职抽卡</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#19243a; --line:#2b3a5c; --ink:#e8eefc;
+    --dim:#93a4c4; --gold:#ffd35c; --rarity-r:#7ec8ff; --rarity-sr:#c08bff; --rarity-ssr:#ff8f5c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,#101a30,#0a1120); color:var(--ink);
+    min-height:100vh; display:flex; justify-content:center; padding:16px;
+  }
+  .wrap{width:100%;max-width:480px}
+  header{text-align:center;padding:10px 0 14px}
+  header h1{font-size:22px;letter-spacing:.5px}
+  header p{color:var(--dim);font-size:12px;margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:20px;color:var(--gold)}
+  .stat span{font-size:11px;color:var(--dim)}
+  .pond{
+    position:relative;height:190px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(#173b6b 0%,#1d5a9e 55%,#2479c9 100%);
+    border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 -30px 50px rgba(0,0,0,.25);
+  }
+  .pond::before{content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 25% 30%,rgba(255,255,255,.12),transparent 30%),
+               radial-gradient(circle at 75% 60%,rgba(255,255,255,.08),transparent 25%);}
+  .bobber{font-size:44px;position:relative;z-index:2;transition:transform .2s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+  .bobber.cast{animation:cast .7s ease-out}
+  @keyframes cast{0%{transform:translate(0,-90px) scale(.6);opacity:.3}60%{transform:translate(0,10px) scale(1.15)}100%{transform:translate(0,0) scale(1);opacity:1}}
+  .bobber.bite{animation:bite .35s ease-in-out 3}
+  @keyframes bite{0%,100%{transform:translateY(0)}50%{transform:translateY(12px) rotate(12deg)}}
+  .card{
+    position:absolute;z-index:3;background:#fff;color:#1a2340;border-radius:14px;
+    padding:12px 16px;text-align:center;min-width:170px;box-shadow:0 12px 30px rgba(0,0,0,.4);
+    transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.2,1.5,.5,1),opacity .25s;
+  }
+  .card.show{transform:scale(1);opacity:1}
+  .card .emoji{font-size:34px}
+  .card .name{font-weight:700;font-size:14px;margin:4px 0}
+  .card .rr{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;color:#fff}
+  .card.R .rr{background:var(--rarity-r)} .card.SR .rr{background:var(--rarity-sr)} .card.SSR .rr{background:var(--rarity-ssr)}
+  .card.SSR{box-shadow:0 0 30px var(--rarity-ssr)}
+  .cast-btn{
+    width:100%;margin-top:12px;padding:14px;border:none;border-radius:14px;cursor:pointer;
+    background:linear-gradient(135deg,#ffd35c,#ff9d4d);color:#3a2600;font-size:16px;font-weight:800;
+    box-shadow:0 6px 18px rgba(255,170,60,.35);transition:transform .1s;
+  }
+  .cast-btn:active{transform:scale(.97)}
+  .cast-btn:disabled{opacity:.5;cursor:not-allowed}
+  .log{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:150px;overflow:auto}
+  .log h3{font-size:12px;color:var(--dim);margin-bottom:6px}
+  .log .row{font-size:12px;padding:3px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between}
+  .log .row:last-child{border:none}
+  .dexhint{font-size:11px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.6}
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#fff;color:#1a2340;
+    padding:10px 18px;border-radius:20px;font-weight:700;font-size:13px;z-index:9;opacity:0;transition:opacity .3s}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎣 投递钓鱼达人</h1>
+    <p>每次抛竿 = 投递一份简历 · HR 回复 = 鱼上钩 · 大厂回消息 = SSR</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="s-casts">0</b><span>抛竿总数</span></div>
+    <div class="stat"><b id="s-catch">0</b><span>上钩数</span></div>
+    <div class="stat"><b id="s-streak">0</b><span>今日连击</span></div>
+  </div>
+
+  <div class="pond">
+    <div class="bobber" id="bobber">🎣</div>
+    <div class="card" id="card">
+      <div class="emoji" id="c-emoji"></div>
+      <div class="name" id="c-name"></div>
+      <div class="rr" id="c-rr"></div>
+    </div>
+  </div>
+
+  <button class="cast-btn" id="castBtn">🎣 抛竿投递！</button>
+
+  <div class="log">
+    <h3>📜 今日渔获</h3>
+    <div id="logList"></div>
+  </div>
+  <div class="dexhint">稀有度：普通 R · 稀有 SR · 传说 SSR<br>数据存在本机浏览器，刷新不丢</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='apply_fishing_v1';
+const today=new Date().toISOString().slice(0,10);
+const FISH=[
+  {n:'小鱼 · 已读不回',e:'🐟',r:'R',w:60},
+  {n:'小鱼 · 自动回复',e:'🐠',r:'R',w:15},
+  {n:'中鱼 · HR 看了简历',e:'🐡',r:'R',w:10},
+  {n:'好鱼 · HR 主动打招呼',e:'🐬',r:'SR',w:8},
+  {n:'大鱼 · 约面试啦',e:'🐳',r:'SR',w:5},
+  {n:'传说 · 大厂秒回',e:'🐉',r:'SSR',w:2},
+];
+let s;
+try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){s={}}
+s.casts=s.casts||0; s.catch=s.catch||0; s.day=s.day||today; s.streak=s.streak||0; s.log=s.log||[];
+if(s.day!==today){s.streak=0;s.day=today;} // 跨天连击清零
+function save(){localStorage.setItem(KEY,JSON.stringify(s))}
+function render(){
+  document.getElementById('s-casts').textContent=s.casts;
+  document.getElementById('s-catch').textContent=s.catch;
+  document.getElementById('s-streak').textContent=s.streak;
+  const L=document.getElementById('logList');
+  L.innerHTML=s.log.slice(0,8).map(x=>`<div class="row"><span>${x.e} ${x.n}</span><span>${x.r}</span></div>`).join('')||'<div class="row">还没有渔获，抛一竿试试～</div>';
+}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1600)}
+function roll(){
+  const total=FISH.reduce((a,f)=>a+f.w,0); let x=Math.random()*total;
+  for(const f of FISH){if((x-=f.w)<=0)return f} return FISH[0];
+}
+const btn=document.getElementById('castBtn'), bob=document.getElementById('bobber'), card=document.getElementById('card');
+btn.onclick=()=>{
+  if(btn.disabled)return; btn.disabled=true;
+  bob.classList.remove('cast','bite'); void bob.offsetWidth; bob.classList.add('cast');
+  setTimeout(()=>{bob.classList.add('bite');
+    setTimeout(()=>{
+      const f=roll(); s.casts++; s.streak++;
+      if(f.r!=='R'){s.catch++;}
+      s.log.unshift({...f,t:Date.now()}); s.log=s.log.slice(0,30); save(); render();
+      document.getElementById('c-emoji').textContent=f.e;
+      document.getElementById('c-name').textContent=f.n;
+      const rr=document.getElementById('c-rr'); rr.textContent=f.r; card.className='card '+f.r;
+      void card.offsetWidth; card.classList.add('show');
+      if(f.r==='SSR')toast('🎉 传说级！截图留念！');
+      else if(f.r==='SR')toast('✨ 稀有fish！不错哦');
+      setTimeout(()=>{card.classList.remove('show');bob.classList.remove('bite');btn.disabled=false;},1600);
+    },700);
+  },700);
+};
+render();
+</script>
+</body>
+</html>
